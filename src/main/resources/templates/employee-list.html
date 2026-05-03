@@ -10,23 +10,40 @@
 <div class="container">
     <h2>Employee Management</h2>
 
+    <div class="nav-links">
+        <a th:href="@{/departments}" class="nav-btn">Department Management</a>
+    </div>
 
-    <form th:action="@{/employees}" method="get">
+    <p th:if="${msg}" th:text="${msg}" class="success"></p>
+    <p th:if="${error}" th:text="${error}" class="error"></p>
+
+    <form method="get" th:action="@{/employees}" class="search-form">
+        <input type="text" name="keyword" placeholder="Name" th:value="${keyword}">
+
+        <select name="deptId">
+            <option value="">All Department</option>
+            <option th:each="d : ${departments}"
+                    th:value="${d.id}"
+                    th:text="${d.name}"
+                    th:selected="${d.id == deptId}">
+            </option>
+        </select>
+
+        <input type="number" name="minAge" placeholder="Min age" th:value="${minAge}">
+        <input type="number" name="maxAge" placeholder="Max age" th:value="${maxAge}">
+
         <input type="hidden" name="sortField" th:value="${sortField}">
         <input type="hidden" name="sortDir" th:value="${sortDir}">
 
-        <input type="text" name="keyword" placeholder="Search name..." th:value="${keyword}">
-        <button type="submit">Search</button>
+        <button type="submit">Filter</button>
     </form>
 
-    <div>
-        <a th:href="@{/employees(page=0, sortField='name', sortDir=${sortDir == 'asc' ? 'desc' : 'asc'}, keyword=${keyword})}">
+    <div class="sort-links">
+        <a th:href="@{/employees(page=0, sortField='name', sortDir=${sortDir == 'asc' ? 'desc' : 'asc'}, keyword=${keyword}, deptId=${deptId}, minAge=${minAge}, maxAge=${maxAge})}" class="sort-link">
             Sort by Name
         </a>
 
-        |
-
-        <a th:href="@{/employees(page=0, sortField='age', sortDir=${sortDir == 'asc' ? 'desc' : 'asc'}, keyword=${keyword})}">
+        <a th:href="@{/employees(page=0, sortField='age', sortDir=${sortDir == 'asc' ? 'desc' : 'asc'}, keyword=${keyword}, deptId=${deptId}, minAge=${minAge}, maxAge=${maxAge})}" class="sort-link">
             Sort by Age
         </a>
     </div>
@@ -43,6 +60,7 @@
             <th>Age</th>
             <th>Status</th>
             <th>Department</th>
+            <th>Action</th>
         </tr>
         </thead>
 
@@ -58,9 +76,16 @@
             <td>
                <span th:text="${emp.status}"
                      th:classappend="${emp.status == 'ACTIVE'} ? 'status-active' : 'status-inactive'">
-</span>
+               </span>
             </td>
-            <td th:text="${emp.department.name}"></td>
+            <td th:text="${emp.department != null ? emp.department.name : 'N/A'}"></td>
+            <td>
+                <a th:href="@{'/employees/delete/' + ${emp.id}}"
+                   onclick="return confirm('Xóa nhân viên này?')"
+                   class="btn cancel">
+                    Delete
+                </a>
+            </td>
         </tr>
         </tbody>
     </table>
@@ -70,19 +95,27 @@
     <div class="pagination">
 
         <a th:if="${currentPage > 0}"
-           th:href="@{/employees(page=${currentPage - 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">
+           th:href="@{/employees(page=${currentPage - 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword}, deptId=${deptId}, minAge=${minAge}, maxAge=${maxAge})}">
             Previous
         </a>
 
         <span th:each="i : ${#numbers.sequence(0, totalPages - 1)}">
-            <a th:href="@{/employees(page=${i}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}"
+            <a th:href="@{/employees(
+                    page=${i},
+                    sortField=${sortField},
+                    sortDir=${sortDir},
+                    keyword=${keyword},
+                    deptId=${deptId},
+                    minAge=${minAge},
+                    maxAge=${maxAge}
+                    )}"
                th:text="${i + 1}"
                th:classappend="${i == currentPage} ? 'active'">
             </a>
         </span>
 
         <a th:if="${currentPage < totalPages - 1}"
-           th:href="@{/employees(page=${currentPage + 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">
+           th:href="@{/employees(page=${currentPage + 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword}, deptId=${deptId}, minAge=${minAge}, maxAge=${maxAge})}">
             Next
         </a>
 

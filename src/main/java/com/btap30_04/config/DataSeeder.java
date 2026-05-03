@@ -18,13 +18,21 @@ public class DataSeeder {
 
                 Department it = new Department("IT", "Ha Noi");
                 Department hr = new Department("HR", "Ho Chi Minh");
+                Department finance = new Department("Finance", "Da Nang");
+                Department marketing = new Department("Marketing", "Ha Noi");
+                Department sales = new Department("Sales", "Ho Chi Minh");
 
                 deptRepo.save(it);
                 deptRepo.save(hr);
+                deptRepo.save(finance);
+                deptRepo.save(marketing);
+                deptRepo.save(sales);
 
                 empRepo.save(new Employee("Thang", 20, "img1.jpg", "ACTIVE", it));
                 empRepo.save(new Employee("Dat", 22, "img2.jpg", "INACTIVE", it));
                 empRepo.save(new Employee("Mai", 21, "img3.jpg", "ACTIVE", hr));
+                empRepo.save(new Employee("Linh", 25, "img4.jpg", "ACTIVE", finance));
+                empRepo.save(new Employee("Hieu", 23, "img5.jpg", "ACTIVE", marketing));
             }
         };
     }

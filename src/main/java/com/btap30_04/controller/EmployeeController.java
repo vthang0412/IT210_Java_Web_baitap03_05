@@ -5,14 +5,18 @@ import com.btap30_04.entity.Department;
 import com.btap30_04.entity.Employee;
 import com.btap30_04.repository.DepartmentRepository;
 import com.btap30_04.repository.EmployeeRepository;
+import com.btap30_04.repository.EmployeeSpecification;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.File;
 import java.util.UUID;
@@ -29,16 +33,18 @@ public class EmployeeController {
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
     }
-
     @GetMapping("/employees")
     public String list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "name") String sortField,
             @RequestParam(defaultValue = "asc") String sortDir,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long deptId,
+            @RequestParam(required = false) Integer minAge,
+            @RequestParam(required = false) Integer maxAge,
             Model model) {
 
-        int size = 3;
+        int size = 5;
 
         Sort sort = sortDir.equals("asc") ?
                 Sort.by(sortField).ascending() :
@@ -46,20 +52,24 @@ public class EmployeeController {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<Employee> employeePage;
+        Specification<Employee> spec =
+                EmployeeSpecification.filter(keyword, deptId, minAge, maxAge);
 
-        if (keyword != null && !keyword.isEmpty()) {
-            employeePage = employeeRepository.findByNameContainingIgnoreCase(keyword, pageable);
-        } else {
-            employeePage = employeeRepository.findAll(pageable);
-        }
+        Page<Employee> employeePage = employeeRepository.findAll(spec, pageable);
 
         model.addAttribute("employees", employeePage.getContent());
         model.addAttribute("currentPage", page);
         model.addAttribute("totalPages", employeePage.getTotalPages());
+
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("deptId", deptId);
+        model.addAttribute("minAge", minAge);
+        model.addAttribute("maxAge", maxAge);
+
         model.addAttribute("sortField", sortField);
         model.addAttribute("sortDir", sortDir);
-        model.addAttribute("keyword", keyword);
+
+        model.addAttribute("departments", departmentRepository.findAll());
 
         return "employee-list";
     }
@@ -113,4 +123,44 @@ public class EmployeeController {
 
         return "redirect:/employees";
     }
+
+    @GetMapping("/employees/delete/{id}")
+    public String deleteEmployee(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            employeeRepository.deleteById(id);
+            ra.addFlashAttribute("msg", "Đã xóa nhân viên thành công");
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", "Lỗi khi xóa nhân viên");
+        }
+        return "redirect:/employees";
+    }
+
+//    @Transactional
+//    @GetMapping("/departments/delete/{id}")
+//    public String deleteDept(@PathVariable Long id, RedirectAttributes ra) {
+//
+//        Department dept = departmentRepository.findById(id).orElse(null);
+//
+//        if (dept == null) {
+//            ra.addFlashAttribute("msg", "Không tìm thấy phòng ban");
+//            return "redirect:/departments";
+//        }
+//
+//        int count = 0;
+//
+//        for (Employee e : employeeRepository.findAll()) {
+//            if (e.getDepartment() != null && e.getDepartment().getId().equals(id)) {
+//                e.setDepartment(null);
+//                count++;
+//            }
+//        }
+//
+//        employeeRepository.saveAll(employeeRepository.findAll());
+//
+//        departmentRepository.delete(dept);
+//
+//        ra.addFlashAttribute("msg", "Đã xóa phòng ban và cập nhật " + count + " nhân viên");
+//
+//        return "redirect:/departments";
+//    }
 }
